@@ -16,6 +16,12 @@
 extern "C" {
 #endif
 void vu_mark_sdk_disabled(void);
+
+// Pure gate decisions, split out so tests can drive them with debugBuild = 0.
+// 1 if a VU_LOG call with this format string must be formatted and handed to the logger.
+int vu_log_should_format(const char *format, int debugBuild, int exportEnabled, int sdkDisabled);
+// 1 if the one-time "config_read" boot record must be built and logged.
+int vu_log_should_emit_boot_record(int debugBuild, int exportEnabled);
 #ifdef __cplusplus
 }
 #endif

@@ -80,6 +80,10 @@ uint64_t vu_get_did_finish_launching_begin_ns(void);
 uint64_t vu_get_did_finish_launching_end_ns(void);
 uint64_t vu_get_scene_connection_begin_ns(void);
 uint64_t vu_get_scene_connection_end_ns(void);
+/// Records the time of the first scene connection, if no hook has. Reads the clock and nothing else.
+void vu_note_scene_connection(void);
+/// Records the end of `didFinishLaunching`, if no hook has. Reads the clock and nothing else.
+void vu_note_did_finish_launching(void);
 
 /// Set OTel SDK initialization end timestamp (internal, called from ObjC only)
 void vu_set_otel_sdk_init_end_ns(uint64_t ticks);
@@ -91,12 +95,19 @@ void vu_set_pre_sdk_static_init_end_ns(uint64_t ticks);
 void vu_set_main_entry_ns(uint64_t ticks);
 void vu_set_ui_application_delegate_assigned_ns(uint64_t ticks);
 
+/// Runs the SDK's first -[UIApplication setDelegate:] work (`setup`) and records the
+/// delegate-assigned anchor. No-op once the anchor is set.
+void vu_run_first_delegate_setup(void (^setup)(void));
+
 // Called at app entry to mark the end of static initializers and detect prewarm.
-// NOTE: Only reachable via the fishhook vu_hooked_main wrapper. For SwiftUI @main apps
-// the Swift compiler generates a main() with no C linkage, so fishhook never fires and
-// this function is never called. The static_init_end fallback in refreshStaticInitAnchors
-// covers that path (using the setDelegate: hook timestamp as an approximation).
+// NOTE: Currently has no caller (the fishhook main() rebind that called it never fired and
+// was removed). refreshStaticInitAnchors falls back to the setDelegate: hook timestamp.
 void vu_capture_main_entry_and_prewarm(void);
+
+// Arms the startup hooks (dyld image callback, UIApplication delegate swizzle, instrumentation hooks, crash signal
+// handlers) when they were not installed before main(). The SDK calls it at its entry points, after the Decide
+// module has allowed it to run. Idempotent; a no-op for a launch that started early.
+void vu_premain_arm_hooks(void);
 
 /// Unified helpers to eliminate redundancies
 uint64_t vu_get_kernel_process_start_ns(void);

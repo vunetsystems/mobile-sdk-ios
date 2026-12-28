@@ -26,6 +26,7 @@
 #import <Foundation/Foundation.h>
 #import <objc/runtime.h>
 #import <objc/message.h>
+#import "VuDecideGate.h"
 
 @interface VUSDWebImageBootstrap : NSObject
 @end
@@ -33,6 +34,10 @@
 @implementation VUSDWebImageBootstrap
 
 + (void)load {
+    // Installs before main() only when the early gate allows it (killed, updated, no consent, crash loop: not early).
+    // Every other launch gets the same install from VUInstrumentationHooks.installAll(), after the Decide decision.
+    if (vu_decide_is_killed_launch()) { return; }
+    if (!vu_decide_early_start_allowed()) { return; }
     // The Swift class is exported to the ObjC runtime as "VUSDWebImageAutoInstaller"
     // via @objc(VUSDWebImageAutoInstaller); fall back to the module-qualified name
     // in case it is registered under the module namespace.
@@ -46,7 +51,7 @@
 
     SEL installSel = sel_registerName("install");
     if ([installer respondsToSelector:installSel]) {
-        ((void (*)(id, SEL))objc_msgSend)(installer, installSel);
+        vu_decide_run_hook(^{ ((void (*)(id, SEL))objc_msgSend)(installer, installSel); }, ^{});
     }
 }
 

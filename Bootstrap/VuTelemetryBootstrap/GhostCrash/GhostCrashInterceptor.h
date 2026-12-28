@@ -37,8 +37,10 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-// Called once at the start of each app boot by GhostCrashRecovery.swift.
-// Returns 1 if a pending crash report was found on disk, 0 otherwise.
+// Each launch writes its own report file, only if it crashes. The four functions below work on the earliest report an
+// EARLIER launch left (never this launch's own file) and must be called only after the kill and consent checks pass.
+//
+// Returns 1 if an earlier launch left a crash report, 0 otherwise.
 int ghost_crash_has_pending_report(void);
 
 // Copies the pending crash report JSON into buf (null-terminated).
@@ -50,13 +52,27 @@ int ghost_crash_read_pending_report(char *buf, size_t buf_size);
 // Returns 0 if no report exists.
 size_t ghost_crash_report_size(void);
 
-// Deletes the pending crash report from disk.
+// Deletes that pending crash report from disk.
 // Call after successful export.
 void ghost_crash_clear_pending_report(void);
 
-// Returns the absolute path used for the crash report file.
+// Returns the absolute path of THIS launch's crash report file (it exists only after a crash).
 // Safe to call at any time (uses only POSIX calls).
 const char *ghost_crash_report_path(void);
+
+// Installs the crash signal handlers once. Called before main() when the early gate allows it, else after the
+// Decide module has allowed the SDK to run. Never call it before one of those two.
+void ghost_crash_install(void);
+
+// Returns 1 if the GhostCrash handler is the active handler for at least one of
+// the signals it covers, 0 otherwise.
+int ghost_crash_handlers_installed(void);
+
+// Turns GhostCrash off for this process, for a host that disabled crash reporting:
+// restores the previous handler for each signal where GhostCrash is still the active
+// handler, stops the handler writing a report and deletes every pending report that
+// earlier launches left without reading it.
+void ghost_crash_disable(void);
 
 // Phases — set by the C constructor and by StartupTimingBridge at each boundary
 typedef NS_ENUM(int, GhostCrashPhase) {

@@ -1,4 +1,4 @@
-# Vunet v3.3.0 — pre-built XCFrameworks
+# Vunet v3.4.0-rc.1 — pre-built XCFrameworks
 
 XCFrameworks for iOS (device + simulator):
 
@@ -18,12 +18,12 @@ Add as a remote Swift package (Xcode ▸ File ▸ Add Package Dependencies, or i
 `Package.swift`):
 
 ```swift
-.package(url: "https://github.com/vunetsystems/mobile-sdk-ios.git", from: "3.3.0")
+.package(url: "https://github.com/vunetsystems/mobile-sdk-ios.git", exact: "3.4.0-rc.1")
 ```
 
 then add the `Vunet` product. SwiftPM fetches the prebuilt
 `.xcframework.zip` from this version's GitHub Release. The wrapper bundles the
-SDK's internal bootstrap sources — you do not add OpenTelemetry or other embedded
+SDK's internal bootstrap headers — you do not add OpenTelemetry or other embedded
 dependencies yourself.
 
 For SDWebImage image-load instrumentation, also add `VunetSDWebImage` and
